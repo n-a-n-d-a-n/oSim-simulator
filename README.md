@@ -1,5 +1,16 @@
 # OSim - Interactive Operating System Resource Management Simulator
 
+## Try a CPU scheduling benchmark
+
+From the repository root, run `python run_demo.py` with Python 3.10 or later.
+The CLI uses the standard library. In the first FCFS example, P1 runs for
+24 ticks before P2 and P3 get the CPU. Their waiting times are 0, 24 and
+27 ticks, giving a mean of 17.00. Compare that with the next run, which
+uses shortest-job-first on the same workload. The final check repeats SRTF
+ten times and exits with an error if the results differ.
+
+For the interactive console, follow [Running the Project](#running-the-project).
+
 ## Project Overview
 
 **OSim** is an educational, web-based operating-system simulator designed to
@@ -258,7 +269,7 @@ OSim enforces a decoupled architecture with strict separation of concerns betwee
 
 ### Prerequisites
 - Python 3.10+
-- Node.js 18+ and npm
+- Node.js 24 LTS and npm for the web console
 
 ### 1. Install Backend Dependencies
 From the repository root:
@@ -299,7 +310,7 @@ uvicorn backend.app.main:app --reload --port 8000
 In a separate terminal, navigate to the `frontend` directory:
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 Open your browser at the displayed local URL (typically `http://localhost:5173`). Switch seamlessly between:

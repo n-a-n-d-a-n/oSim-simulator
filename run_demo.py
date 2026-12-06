@@ -1,6 +1,5 @@
 """CLI Demonstration and Manual Verification Script for OSim Phase 1."""
 
-import json
 from backend.sim_engine.cpu import (
     FCFSScheduler,
     SJFScheduler,
@@ -91,6 +90,8 @@ def main():
     ]
     all_identical = all(r == results[0] for r in results)
     print(f"All 10 runs produced identical output: {all_identical}")
+    if not all_identical:
+        raise SystemExit("SRTF determinism check failed")
 
 
 if __name__ == "__main__":
