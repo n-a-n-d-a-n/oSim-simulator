@@ -277,6 +277,9 @@ From the repository root:
 pip install -r requirements.txt
 ```
 
+For the tested Linux / Python 3.12 environment, install with
+`python -m pip install -r requirements.txt -c constraints-linux-py312.txt`.
+
 ### 2. Run the Backend API
 Start the FastAPI application with Uvicorn:
 ```bash
@@ -285,6 +288,11 @@ uvicorn backend.app.main:app --reload --port 8000
 - API Base URL: `http://localhost:8000`
 - Interactive OpenAPI Docs: `http://localhost:8000/docs`
 - Health Check: `http://localhost:8000/api/health`
+
+Host observation is disabled by default. For a trusted local session, set
+`$env:OSIM_ENABLE_LIVE="1"` in PowerShell or `export OSIM_ENABLE_LIVE=1`
+in a POSIX shell before starting Uvicorn. Leave it unset for a public simulator.
+The web console uses the same-origin Vite proxy during development.
 
 #### REST API Reference
 | Endpoint | Method | Subsystem | Description |

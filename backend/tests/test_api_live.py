@@ -10,6 +10,20 @@ from backend.live_agent.collectors.base import CollectorError
 client = TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def enable_live(monkeypatch):
+    monkeypatch.setenv("OSIM_ENABLE_LIVE", "1")
+
+
+def test_default_hides_host(monkeypatch):
+    monkeypatch.delenv("OSIM_ENABLE_LIVE")
+    with patch("backend.app.api.v1.live.LiveSystemService") as collector:
+        status = client.get("/api/v1/live/status").json()
+        assert not status["available"] and not status["platform"]
+        assert client.get("/api/v1/live/snapshot").status_code == 403
+        collector.assert_not_called()
+
+
 def test_api_live_status():
     """Test GET /api/v1/live/status returns 200 and valid metadata."""
     response = client.get("/api/v1/live/status")
