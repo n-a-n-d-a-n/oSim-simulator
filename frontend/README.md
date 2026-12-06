@@ -1,32 +1,27 @@
-# React + TypeScript + Vite
+# OSim web console
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React and TypeScript console displays CPU schedules, memory allocations,
+page replacements, deadlock analysis and live host telemetry.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Start the FastAPI backend from the repository root using the
+[backend setup instructions](../README.md#running-the-project). In a second
+terminal, run the following from this directory with Node.js 24 LTS.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open the URL printed by Vite. Its development server forwards requests under
+`/api` to `http://127.0.0.1:8000`. In the CPU scheduling view, load a preset,
+run the simulation and step through its Gantt chart.
+
+## Build and serve
+
+`npm run lint` checks the source. `npm run build` type-checks it and writes
+the static application to `dist/`. When hosting these files, route `/api`
+on the same origin to FastAPI. Live observation reads the backend host's
+process and hardware data. Restrict access to that API before sharing a
+hosted instance.

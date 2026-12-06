@@ -1,5 +1,16 @@
 # OSim - Interactive Operating System Resource Management Simulator
 
+## Try a CPU scheduling benchmark
+
+From the repository root, run `python run_demo.py` with Python 3.10 or later.
+The CLI uses the standard library. In the first FCFS example, P1 runs for
+24 ticks before P2 and P3 get the CPU. Their waiting times are 0, 24 and
+27 ticks, giving a mean of 17.00. Compare that with the next run, which
+uses shortest-job-first on the same workload. The final check repeats SRTF
+ten times and exits with an error if the results differ.
+
+For the interactive console, follow [Running the Project](#running-the-project).
+
 ## Project Overview
 
 **OSim** is an educational, web-based operating-system simulator designed to
@@ -258,13 +269,16 @@ OSim enforces a decoupled architecture with strict separation of concerns betwee
 
 ### Prerequisites
 - Python 3.10+
-- Node.js 18+ and npm
+- Node.js 24 LTS and npm for the web console
 
 ### 1. Install Backend Dependencies
 From the repository root:
 ```bash
 pip install -r requirements.txt
 ```
+
+For the tested Linux / Python 3.12 environment, install with
+`python -m pip install -r requirements.txt -c constraints-linux-py312.txt`.
 
 ### 2. Run the Backend API
 Start the FastAPI application with Uvicorn:
@@ -274,6 +288,11 @@ uvicorn backend.app.main:app --reload --port 8000
 - API Base URL: `http://localhost:8000`
 - Interactive OpenAPI Docs: `http://localhost:8000/docs`
 - Health Check: `http://localhost:8000/api/health`
+
+Host observation is disabled by default. For a trusted local session, set
+`$env:OSIM_ENABLE_LIVE="1"` in PowerShell or `export OSIM_ENABLE_LIVE=1`
+in a POSIX shell before starting Uvicorn. Leave it unset for a public simulator.
+The web console uses the same-origin Vite proxy during development.
 
 #### REST API Reference
 | Endpoint | Method | Subsystem | Description |
@@ -299,7 +318,7 @@ uvicorn backend.app.main:app --reload --port 8000
 In a separate terminal, navigate to the `frontend` directory:
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 Open your browser at the displayed local URL (typically `http://localhost:5173`). Switch seamlessly between:

@@ -99,15 +99,14 @@ export const LiveDashboard: React.FC = () => {
         const liveStat = await fetchLiveStatus();
         if (isMounted) {
           setStatus(liveStat);
+          if (liveStat.available) await executeCapture(false);
         }
       } catch (err: any) {
         if (isMounted) {
           setError(err.message || 'Failed to connect to Live Observation subsystem.');
         }
-      }
-
-      if (isMounted) {
-        await executeCapture(false);
+      } finally {
+        if (isMounted) setIsLoading(false);
       }
     }
 
@@ -224,6 +223,10 @@ export const LiveDashboard: React.FC = () => {
     [rollingHistory]
   );
 
+  if (status && !status.available) {
+    return <p role="status" className="p-4">{status.message}</p>;
+  }
+
   return (
     <div className="space-y-5 font-mono">
       {/* Console Header Banner & Telemetry Controls */}
@@ -259,6 +262,7 @@ export const LiveDashboard: React.FC = () => {
               return (
                 <button
                   key={mode}
+                  disabled={!status?.available}
                   onClick={() => setRefreshMode(mode)}
                   className={`px-2.5 py-1 text-[11px] font-bold rounded-[2px] transition-all cursor-pointer ${
                     isActive
@@ -276,7 +280,7 @@ export const LiveDashboard: React.FC = () => {
           {/* Manual One-Shot Capture Button */}
           <button
             onClick={() => executeCapture(false)}
-            disabled={isCapturing || isLoading}
+            disabled={!status?.available || isCapturing || isLoading}
             className="flex items-center gap-1.5 bg-[#122214] hover:bg-[#182F1C] active:scale-95 disabled:opacity-40 text-[#39FF6A] border border-[#39FF6A] px-3.5 py-1.5 rounded-[3px] text-xs font-bold transition-all shadow-[0_0_12px_rgba(57,255,106,0.2)] cursor-pointer"
             title="Execute manual snapshot capture"
           >

@@ -1,5 +1,6 @@
 """FastAPI endpoints for Live System Observation."""
 
+import os
 import sys
 import psutil
 from fastapi import APIRouter, HTTPException, status
@@ -10,6 +11,10 @@ from backend.app.schemas.live import SystemSnapshotResponse, LiveStatusResponse
 router = APIRouter(prefix="/live", tags=["Live System Observation"])
 
 
+def observation_enabled():
+    return os.getenv("OSIM_ENABLE_LIVE") == "1"
+
+
 @router.get(
     "/status",
     response_model=LiveStatusResponse,
@@ -17,6 +22,8 @@ router = APIRouter(prefix="/live", tags=["Live System Observation"])
     description="Returns availability status and host operating system platform details.",
 )
 def get_live_status():
+    if not observation_enabled():
+        return LiveStatusResponse(available=False, platform="", message="Host observation is disabled on this server.")
     service = LiveSystemService()
     is_avail = service.is_available()
     return LiveStatusResponse(
@@ -37,6 +44,8 @@ def get_live_status():
     ),
 )
 def get_live_snapshot():
+    if not observation_enabled():
+        raise HTTPException(status_code=403, detail="Host observation is disabled on this server.")
     try:
         service = LiveSystemService()
         snapshot = service.capture_snapshot()
