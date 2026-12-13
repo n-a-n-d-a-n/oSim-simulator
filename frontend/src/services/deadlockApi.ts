@@ -1,3 +1,4 @@
+import { apiFetch } from './transport'
 /**
  * REST API client for Deadlock Detection & Banker's Algorithm simulation (Phase 5).
  */
@@ -44,7 +45,7 @@ async function handleResponse<T>(response: Response, defaultMessage: string): Pr
 export async function evaluateBankerSafety(
   request: DeadlockSafetyRequest
 ): Promise<DeadlockSimulationResponse> {
-  const response = await fetch(`${BASE_URL}/safety`, {
+  const response = await apiFetch(`${BASE_URL}/safety`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
@@ -55,7 +56,7 @@ export async function evaluateBankerSafety(
 export async function evaluateResourceRequest(
   request: DeadlockResourceRequestInput
 ): Promise<DeadlockSimulationResponse> {
-  const response = await fetch(`${BASE_URL}/request`, {
+  const response = await apiFetch(`${BASE_URL}/request`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
@@ -66,7 +67,7 @@ export async function evaluateResourceRequest(
 export async function detectDeadlock(
   request: DeadlockDetectRequest
 ): Promise<DeadlockSimulationResponse> {
-  const response = await fetch(`${BASE_URL}/detect`, {
+  const response = await apiFetch(`${BASE_URL}/detect`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
@@ -75,11 +76,11 @@ export async function detectDeadlock(
 }
 
 export async function fetchDeadlockPresets(): Promise<DeadlockPresetItem[]> {
-  const response = await fetch(`${BASE_URL}/workloads`);
+  const response = await apiFetch(`${BASE_URL}/workloads`);
   return handleResponse<DeadlockPresetItem[]>(response, 'Failed to fetch deadlock presets');
 }
 
 export async function fetchDeadlockPresetById(presetId: string): Promise<DeadlockPresetItem> {
-  const response = await fetch(`${BASE_URL}/workloads/${presetId}`);
+  const response = await apiFetch(`${BASE_URL}/workloads/${presetId}`);
   return handleResponse<DeadlockPresetItem>(response, `Deadlock preset '${presetId}' not found`);
 }

@@ -1,3 +1,4 @@
+import { apiFetch } from './transport'
 /**
  * REST API client for Memory Simulation and presets.
  */
@@ -16,7 +17,7 @@ export class MemoryApiError extends Error {
 }
 
 export async function simulateMemory(request: MemorySimulateRequest): Promise<MemorySimulateResponse> {
-  const response = await fetch(`${BASE_URL}/memory/simulate`, {
+  const response = await apiFetch(`${BASE_URL}/memory/simulate`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -45,7 +46,7 @@ export async function simulateMemory(request: MemorySimulateRequest): Promise<Me
 }
 
 export async function fetchMemoryPresets(): Promise<MemoryPresetItem[]> {
-  const response = await fetch(`${BASE_URL}/memory/workloads`);
+  const response = await apiFetch(`${BASE_URL}/memory/workloads`);
   if (!response.ok) {
     throw new MemoryApiError(`Failed to fetch memory presets (${response.status})`, response.status);
   }
@@ -53,7 +54,7 @@ export async function fetchMemoryPresets(): Promise<MemoryPresetItem[]> {
 }
 
 export async function fetchMemoryPresetById(presetId: string): Promise<MemoryPresetItem> {
-  const response = await fetch(`${BASE_URL}/memory/workloads/${presetId}`);
+  const response = await apiFetch(`${BASE_URL}/memory/workloads/${presetId}`);
   if (!response.ok) {
     throw new MemoryApiError(`Memory preset '${presetId}' not found`, response.status);
   }
