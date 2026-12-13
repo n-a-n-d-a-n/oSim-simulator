@@ -23,15 +23,18 @@ import { TimelineControls } from './components/cpu/TimelineControls';
 import { MemoryDashboard } from './components/memory/MemoryDashboard';
 import { VirtualMemoryDashboard } from './components/virtualMemory/VirtualMemoryDashboard';
 import { DeadlockDashboard } from './components/deadlock/DeadlockDashboard';
+import { Lab } from './components/integrated/Lab';
 import { LiveDashboard } from './components/live/LiveDashboard';
 import { AlertCircle, Cpu, Layers, Activity, Binary, ShieldAlert } from 'lucide-react';
 
 export const App: React.FC = () => {
   // Navigation Module Tab
-  const [activeTab, setActiveTab] = useState<'cpu' | 'memory' | 'virtual_memory' | 'deadlock' | 'live'>(() => {
+  const [activeTab, setActiveTab] = useState<'cpu' | 'memory' | 'virtual_memory' | 'deadlock' | 'live' | 'integrated' | 'compare'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('tab') === 'deadlock' || params.get('tab') === 'banker') return 'deadlock';
+      if (params.get('tab') === 'integrated') return 'integrated';
+      if (params.get('tab') === 'compare') return 'compare';
       if (params.get('tab') === 'live') return 'live';
       if (params.get('tab') === 'virtual_memory' || params.get('tab') === 'vm') return 'virtual_memory';
       if (params.get('tab') === 'memory' || params.has('memory_tick')) return 'memory';
@@ -187,6 +190,13 @@ export const App: React.FC = () => {
             <span>DEADLOCK / BANKER'S (PHASE 5)</span>
           </button>
 
+          {(['integrated', 'compare'] as const).map(tab => (
+            <button key={tab} aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}
+              className="px-3.5 py-1.5 rounded-[3px] text-xs font-bold cursor-pointer border border-transparent text-[#b2baae] hover:text-white aria-pressed:border-[#39ff6a] aria-pressed:text-[#39ff6a]">
+              {tab === 'integrated' ? 'INTEGRATED OS (PHASE 6)' : 'COMPARE & LEARN (PHASE 7)'}
+            </button>
+          ))}
+
           <button
             onClick={() => setActiveTab('live')}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-[3px] text-xs font-bold transition-all cursor-pointer ${
@@ -200,6 +210,10 @@ export const App: React.FC = () => {
           </button>
 
         </div>
+
+        {(activeTab === 'integrated' || activeTab === 'compare') && (
+          <Lab compare={activeTab === 'compare'} navigate={setActiveTab} />
+        )}
 
         {/* ACTIVE TAB: CPU SIMULATOR */}
         {activeTab === 'cpu' && (

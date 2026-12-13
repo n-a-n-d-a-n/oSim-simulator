@@ -182,10 +182,23 @@ punch-hole crimson, muted gray) against a near-black instrument chassis.
 
 ---
 
-## Planned Phases
+## Phase 6 · Integrated OS simulation
 
-- ⬜ **Phase 6 - Integrated OS Simulation** (Coupled CPU, Memory, and I/O subsystem workflows)
-- ⬜ **Phase 7 - Comparison / Benchmarking / Learning Mode** (Side-by-side algorithm benchmarking and interactive student quizzes)
+Open [Integrated OS](http://localhost:5173/?tab=integrated) after starting both
+servers. Select **Shared device**, run the simulation, and step forward. At tick
+0, P1 faults on page 0 while P2 uses the CPU. Watch the device lane, reserved
+frames and ready queue advance together. Select any event to revisit its tick.
+
+## Phase 7 · Compare and learn
+
+Open [Compare & Learn](http://localhost:5173/?tab=compare). Select **Page reuse**
+and **Compare policies**. The same six references produce four page faults with
+FIFO, three with LRU and four with Clock. Select a row to replay the result.
+The four-question quiz uses the current results and explains each answer.
+
+[Simulation rules, examples and API](docs/integrated-lab.md) ·
+[Integrated console](docs/screenshots/integrated.png) ·
+[Benchmark and quiz](docs/screenshots/compare.png)
 
 ---
 
@@ -311,6 +324,8 @@ The web console uses the same-origin Vite proxy during development.
 | `/api/v1/deadlock/detect` | `POST` | Deadlock / Banker | Run Coffman multi-instance matrix reduction detection |
 | `/api/v1/deadlock/workloads` | `GET` | Deadlock / Banker | Retrieve educational deadlock & Banker presets catalog |
 | `/api/v1/deadlock/workloads/{preset_id}` | `GET` | Deadlock / Banker | Retrieve a specific deadlock preset |
+| `/api/v1/integrated/simulate` | `POST` | Integrated OS | Replay a workload with CPU, memory, paging and device I/O |
+| `/api/v1/integrated/compare` | `POST` | Benchmark | Compare schedulers, placement or page replacement |
 | `/api/v1/live/status` | `GET` | Live Observation | Check host observation collector availability and platform |
 | `/api/v1/live/snapshot` | `GET` | Live Observation | Capture point-in-time real host CPU, memory, and process telemetry |
 
