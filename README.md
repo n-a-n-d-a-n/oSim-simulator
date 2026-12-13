@@ -1,373 +1,184 @@
-# OSim - Interactive Operating System Resource Management Simulator
+# OSim · Interactive Operating System Simulator
 
-## Try a CPU scheduling benchmark
+[![Verify OSim](https://github.com/n-a-n-d-a-n/oSim-simulator/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/n-a-n-d-a-n/oSim-simulator/actions/workflows/verify.yml)
 
-From the repository root, run `python run_demo.py` with Python 3.10 or later.
-The CLI uses the standard library. In the first FCFS example, P1 runs for
-24 ticks before P2 and P3 get the CPU. Their waiting times are 0, 24 and
-27 ticks, giving a mean of 17.00. Compare that with the next run, which
-uses shortest-job-first on the same workload. The final check repeats SRTF
-ten times and exits with an error if the results differ.
+OSim lets you trace how a process moves between the CPU, memory and I/O. Edit a workload, step through it one tick at a time, then change one policy and compare the results. The same inputs always produce the same timeline.
 
-For the interactive console, follow [Running the Project](#running-the-project).
+[Run locally](#running-the-project) · [Try an experiment](#try-an-experiment) · [Explore all seven phases](#project-guide) · [API reference](#api-reference) · [Tests](#verification)
 
-## Project Overview
+![Integrated OS console showing CPU execution, device activity, memory reservations and process states on one timeline](docs/screenshots/integrated.png)
 
-**OSim** is an educational, web-based operating-system simulator designed to
-visualize core OS resource-management concepts interactively. Styled as a "retro
-systems console" - oscilloscope-style execution traces, terminal event logs, and
-punch-card process strips - it bridges the gap between theoretical operating system
-principles and practical runtime behavior through real-time Gantt charts,
-proportional address-accurate memory maps, MMU address-translation pipelines,
-process state tracking, and deterministic timeline playback.
+## Try an experiment
 
-The simulator allows students, educators, and systems engineers to inspect
-step-by-step CPU scheduling, contiguous memory allocation, virtual memory
-paging with page replacement, and multi-resource deadlock detection with Banker's
-avoidance (deterministic simulated OS resource management), alongside non-invasive,
-read-only observation of real-world host operating system processes and hardware
-telemetry. Users can simulate context switches, examine ready queues, free holes,
-single-level page tables, physical frame pools, multi-resource allocation matrices,
-and bipartite Resource Allocation Graphs, and analyze performance metrics under
-textbook workloads and custom edge cases.
+**Can a different page replacement policy make the same program finish sooner?**
 
-## UI Preview
+1. [Start both servers](#running-the-project) and open [Compare & Learn locally](http://localhost:5173/?tab=compare).
+2. Select **Page reuse** and click **Compare policies**. The process has two frames and accesses pages `1, 2, 1, 3, 1, 3`. Each fault costs two ticks.
+3. Select the LRU row to replay it. At the first access to page 3, LRU evicts page 2. FIFO evicts page 1, which the process needs again immediately.
 
-| CPU Scheduling - Oscilloscope View | Memory Allocation - Address Map | Virtual Memory - Paging & Replacement | Deadlock & Banker's - Allocation Graph | Live System Observation - Real-Time Monitor |
-|---|---|---|---|---|
-| ![CPU Scheduling view](docs/screenshots/cpu-scheduling.png) | ![Memory Allocation view](docs/screenshots/memory-allocation.png) | ![Virtual Memory view](docs/screenshots/virtual-memory.png) | ![Deadlock and Banker's view](docs/screenshots/deadlock-banker.png) | ![Live System view](docs/screenshots/live-monitoring.png) |
+| Replacement policy | Page faults | CPU work | Elapsed time |
+| --- | ---: | ---: | ---: |
+| FIFO | 4 | 6 ticks | 14 ticks |
+| LRU | 3 | 6 ticks | 12 ticks |
+| Clock | 4 | 6 ticks | 14 ticks |
 
-The interface renders simulation state as a live instrument panel: a stepped
-oscilloscope trace for CPU execution, proportional contiguous memory maps, hardware
-MMU address-translation pipelines and physical frame pools, multi-resource allocation
-matrices and bipartite Resource Allocation Graphs (RAG) with cycle detection,
-`[BRACKETED]` terminal-style state tags for process, page, and safe sequence
-transitions, a scrolling TTY event stream, real-time discrete 60s telemetry sparklines,
-a multi-core execution matrix, and punch-card style process input strips - all built
-on a strict six-color token system (phosphor green, amber, rust, warning orange,
-punch-hole crimson, muted gray) against a near-black instrument chassis.
+With just one process, the CPU sits idle during each transfer. Saving one fault saves exactly two ticks here. Try **Shared device** next to see how another process can use that idle time.
 
----
+![Compare and Learn console with policy results, aligned execution traces and a quiz](docs/screenshots/compare.png)
 
+### Three more presets
 
-## Current Implementation Status
+| Preset | What to look for |
+| --- | --- |
+| **Shared device** | Open **Integrated OS** and click **Run simulation**. At tick 0, P1 faults while P2 runs. At tick 2, P3 arrives and waits for contiguous memory. |
+| **Convoy effect** | Compare CPU schedules. Running two short jobs before the long job lowers mean ready-queue wait from 17 ticks with FCFS to 3 with SJF. |
+| **Fragmentation** | Compare placement policies. Best fit leaves a five-frame hole for P4, reducing mean memory admission wait from 1.25 ticks with first fit to zero. |
 
-### ✅ Phase 1 - Core Engine + CPU Scheduling
-- **Discrete-Time Simulation Engine**: Deterministic tick-by-tick simulation cycle with strict temporal ordering.
-- **Immutable SystemState Snapshots**: Every discrete tick produces an immutable state snapshot capturing CPU state, ready queue order, and process progress.
-- **Standardized SimulationEvent Model**: Structured event stream capturing `PROCESS_ARRIVED`, `PROCESS_SCHEDULED`, `PROCESS_PREEMPTED`, `PROCESS_COMPLETED`, `CPU_IDLE`, and `CONTEXT_SWITCH`.
-- **CPU Scheduling Algorithms Implemented**:
-  - First-Come, First-Served (FCFS)
-  - Shortest Job First (SJF, Non-Preemptive)
-  - Shortest Remaining Time First (SRTF, Preemptive SJF)
-  - Round Robin (RR) with configurable time quantum
-  - Priority Scheduling (both Preemptive and Non-Preemptive, configurable priority polarity)
-- **Deterministic Execution**: Strict tie-breaking rules guarantee identical outputs across repeated runs.
-- **Comprehensive Metrics**: Automated calculation of Turnaround Time, Waiting Time, Response Time, CPU Utilization, and Throughput.
-- **Context-Switch Modeling**: Configurable context-switch overhead ticks inserted between process switches.
-- **Automated Tests**: 31 comprehensive unit and integration tests passing against canonical benchmarks.
+## Project guide
 
-### ✅ Phase 2 - CPU Scheduling API + Frontend
-- **FastAPI REST API**: High-performance RESTful service exposing CPU simulation execution and benchmark workloads.
-- **React + TypeScript Interface**: Modern, responsive dashboard engineered with Vite and TypeScript.
-- **CPU Scheduling Controls**: Intuitive UI for selecting algorithms, adjusting quantum, toggling preemption, and configuring context-switch overhead.
-- **Process Input**: Dynamic editor to add, edit, randomize, and remove processes (arrival time, burst time, priority).
-- **Preset Workloads**: One-click loading of canonical Silberschatz Chapter 5 benchmarks and edge cases.
-- **Gantt Chart**: Interactive, color-coded execution timeline displaying process execution bursts, idle gaps, and context-switch blocks with a live scrubber cursor.
-- **Process Metrics**: Summary cards and detailed data tables with per-process completion, turnaround, waiting, and response times.
-- **CPU State**: Visual card displaying the active process, remaining burst, and progress bar.
-- **Ready Queue**: Real-time queue visualizer reflecting current order and arrival status.
-- **Process States**: Categorized state columns tracking processes across `READY`, `RUNNING`, and `TERMINATED`.
-- **Event Log**: Chronological, searchable audit trail of every simulation event with tick timestamps.
-- **Timeline Playback**: Interactive media controller featuring **Play**, **Pause**, **Step Forward**, **Step Back**, **Reset**, timeline slider scrubber, and variable playback speeds (0.5x, 1x, 2x, 4x).
+All seven phases are implemented. The standalone views isolate individual algorithms. The integrated lab combines scheduling, contiguous memory admission, paging and I/O in a single simulation.
 
-### ✅ Phase 3 - Contiguous Memory Allocation
-- **Pure-Python Memory Engine**: Completely decoupled discrete-time memory simulation subsystem with invariant preservation.
-- **Address-Accurate Contiguous Memory Model**: Single continuous address space `[0, memory_size)` using half-open intervals `[start_address, end_address)`.
-- **Memory Allocation Algorithms**:
-  - **First Fit**: Scans memory from address 0, selecting the first free block large enough to satisfy the request.
-  - **Best Fit**: Scans all free blocks, selecting the smallest block that is large enough (tie-breaking deterministically by lowest start address).
-  - **Worst Fit**: Scans all free blocks, selecting the largest available block (tie-breaking deterministically by lowest start address).
-  - **Next Fit**: Scans from an integer memory address cursor forward with wrap-around back to address 0, advancing cursor to the end of the allocated partition and preserving cursor position across deallocations.
-- **Dynamic Block Splitting & Canonical Coalescing**: Allocations partition free blocks cleanly into allocated and remainder blocks; deallocations trigger immediate bidirectional coalescing of adjacent free blocks.
-- **Deterministic Same-Tick Ordering**: Deallocations are processed before allocations at any tick, enabling immediate reuse of freed memory within the same tick.
-- **External Fragmentation Modeling**: Explicit calculation of `total_free_memory - largest_free_block`, accompanied by educational failure diagnostics explaining why contiguous allocation failed despite sufficient total free space.
-- **FastAPI Endpoints**:
-  - `POST /api/v1/memory/simulate`: Simulates memory operations and returns tick-by-tick snapshots, events, and metrics.
-  - `GET /api/v1/memory/workloads`: Catalog of educational workloads (Presets A through G).
-  - `GET /api/v1/memory/workloads/{preset_id}`: Single preset retrieval.
-- **Interactive Visualization**:
-  - Proportional, address-accurate memory map bar with hover tooltips and Next Fit cursor indicator.
-  - Real-time KPI cards: Total, Used, Free, Largest Free Block, External Fragmentation, and Allocation Success/Failure.
-  - Educational allocation feedback cards.
-  - Reversible timeline playback (Play / Pause / Step Forward / Step Back / Reset / Speed / Scrubber).
-  - Chronological memory event stream with type filters.
+| Phase | What you can do | Preview |
+| --- | --- | --- |
+| 1 · [CPU engine](docs/phase-1-report.md) | Run FCFS, SJF, SRTF, Round Robin and preemptive or non-preemptive Priority. Model context-switch costs and measure response, waiting and turnaround times. | [CLI demo](run_demo.py) |
+| 2 · [Web console and API](docs/phase-2-report.md) | Edit jobs, play a Gantt chart, inspect the ready queue and match each scheduling decision to an event. | [CPU scheduling](docs/screenshots/cpu-scheduling.png) |
+| 3 · [Contiguous allocation](docs/phase-3-report.md) | Compare First, Best, Worst and Next Fit. Watch blocks split and merge, then inspect the largest hole and external fragmentation. | [Memory map](docs/screenshots/memory-allocation.png) |
+| 4 · [Virtual memory](docs/phase-4-report.md) | Translate byte addresses into pages and offsets. Trace hits, faults and evictions under FIFO, LRU, Optimal and Clock. | [Page table](docs/screenshots/virtual-memory.png) |
+| 5 · [Deadlock and Banker's algorithm](docs/phase-5-report.md) | Find a safe sequence, evaluate a request with rollback, or detect deadlock from outstanding requests. Inspect resource-allocation and wait-for graphs. | [Deadlock analysis](docs/screenshots/deadlock-banker.png) |
+| 6 · [Integrated OS](docs/integrated-lab.md#timing-rules) | Replay CPU and device activity together. Inspect frame ownership and separate ready time, memory admission wait and blocked time. | [Integrated timeline](docs/screenshots/integrated.png) |
+| 7 · [Compare & Learn](docs/integrated-lab.md#four-experiments) | Keep the workload fixed, vary one policy, replay any result and answer four scored questions with explanations. | [Policy comparison](docs/screenshots/compare.png) |
 
-### 🔬 Live System Observation (LIVE-1 Foundation & LIVE-2 Real-Time Monitor)
-- **Non-Invasive Read-Only Instrumentation**: Host system telemetry collection strictly bounded to read-only operations via Python `psutil`.
-- **Pure Architectural Decoupling**: Complete AST-verified isolation between `backend/live_agent/` and `backend/sim_engine/` — `sim_engine` contains zero OS/live/psutil dependencies.
-- **Immutable Domain Telemetry**: Frozen dataclasses (`ProcessObservation`, `CPUObservation`, `MemoryObservation`, `SystemSnapshot`) with strict non-negative bounds and deterministic PID ordering.
-- **Robust Collector Abstraction**: Abstract collector contracts (`CPUCollector`, `MemoryCollector`, `ProcessCollector`) with ephemeral process skip semantics, honest CPU sampling intervals (no zero fabrication), and non-blocking failure surfacing.
-- **FastAPI Endpoints**:
-  - `GET /api/v1/live/status`: Subsystem health, availability, and host platform reporting.
-  - `GET /api/v1/live/snapshot`: Explicit user-triggered point-in-time system snapshot (supports frontend polling cadence).
-- **Retro Systems Console Live View (LIVE-2)**:
-  - **Auto-Refresh Polling Switch**: `[ AUTO-REFRESH: PAUSED | 1s | 2s | 5s ]` with overlap protection (`inFlightRef`) and unmount timer cleanup.
-  - **Discrete Rolling Sparklines**: 60-second in-memory observational buffers for CPU and RAM utilization traces (pure SVG oscilloscope style, newest samples at right, discrete genuine points).
-  - **Multi-Core Load Matrix**: Grid displaying per-core utilization percentages across all logical CPU execution cores.
-  - **Task Manager / htop-Style Process Table**: Dynamic text search (by Name or PID), multi-column sorting (by CPU %, RSS Memory, PID, Threads, Name), PPID inspection, and formatted CPU execution time (`CPU TIME`).
-  - **Freshness & Stale Indicators**: Explicit timestamping with warning indicator on connection interruptions.
-- **Architecture Documentation**: Detailed specification in [`docs/live-system-architecture.md`](docs/live-system-architecture.md).
+The optional [Live System monitor](#optional-live-system-monitor) displays read-only measurements from the machine running the API. [View the monitor](docs/screenshots/live-monitoring.png)
 
-### ✅ Phase 4 - Virtual Memory + Page Replacement
-- **Pure-Python Virtual Memory Engine**: Completely decoupled discrete-time paging simulation subsystem with strict invariant preservation.
-- **Mathematical Address Decomposition**: Power-of-two virtual address spaces decomposing byte addresses into virtual page number ($\lfloor \text{addr} / S \rfloor$) and offset ($\text{addr} \pmod S$).
-- **Single-Level Page Table**: Strict single-level page mapping tracking page residency with explicit `is_present: bool` semantics (distinguishing resident pages from valid addresses).
-- **Physical Memory Pool**: Indexed RAM hardware frame management with deterministic free-frame allocation before page replacement.
-- **Page Replacement Policies**:
-  - **FIFO**: First-In, First-Out replacement evicting the longest resident page (exhibits classic Belady's anomaly).
-  - **LRU**: Least Recently Used replacement evicting the least recently accessed page (stack algorithm, immune to Belady's anomaly).
-  - **Optimal (Belady's MIN)**: Theoretical offline benchmark inspecting remaining reference sequence to evict pages not used for the longest time or never used again.
-  - **Second-Chance (Clock)**: Hardware approximation of LRU with persistent circular clock hand and reference-bit clearing across scan revolutions.
-- **Dual Input Modes**:
-  - **Page References**: Stream of abstract page numbers with zero offset (e.g. `[7, 0, 1, 2, 0, 3...]`).
-  - **Byte Virtual Addresses**: Stream of decimal or hexadecimal byte addresses decomposed into page numbers and offsets (e.g. `[0x0, 0x1000, 0x1388...]`).
-- **Comprehensive Paging Metrics**: Page hits, page faults, hit ratio, fault ratio, replacements, evictions, and free frame counts.
-- **FastAPI Endpoints**:
-  - `POST /api/v1/virtual-memory/simulate`: Simulates paging and returns tick-by-tick immutable snapshots, events, and metrics.
-  - `GET /api/v1/virtual-memory/workloads`: Educational benchmark presets (Silberschatz, Belady's anomaly, Clock scan, Locality, Thrashing).
-  - `GET /api/v1/virtual-memory/workloads/{preset_id}`: Single preset retrieval.
-- **Systems Console UI**:
-  - MMU address translation pipeline visualizer (Virtual Address $\to$ Page/Offset $\to$ Physical Address).
-  - High-visibility `[PAGE HIT]` (phosphor green) vs `[PAGE FAULT]` (crimson) oscilloscope banner.
-  - Physical RAM hardware frame cards with occupancy, load/access timestamps, and animated `[CLOCK HAND ➜]` badge.
-  - Tabular Single-Level Page Table with presence indicators and reference bits.
-  - Reversible timeline playback (Play / Pause / Step Forward / Step Back / Reset / Speed / Scrubber).
-  - Detailed technical documentation in [`docs/phase-4-report.md`](docs/phase-4-report.md).
+### How the integrated model works
 
-### ✅ Phase 5 - Deadlock Detection + Banker's Algorithm
-- **Pure-Python Deadlock Subsystem**: Decoupled domain engine modeling processes ($n$), resource types ($m$), multiple instances, and matrix invariants ($Alloc$, $Max$, $Need$, $Request$, $Total$, $Available$).
-- **Strict Invariant Verification**: Mathematical enforcement of conservation of instances ($\sum Alloc_j + A_j = E_j$), claim upper bounds ($Alloc \le Max$), non-negativity, and auto-computed $Need = Max - Alloc$.
-- **Banker's Safety Algorithm**: Deterministic $O(m \times n^2)$ safety algorithm finding safe execution sequences with lowest process index tie-breaking.
-- **Resource Request Evaluator**: Dynamic evaluation of process resource requests supporting:
-  - `GRANTED`: $Request \le Need$, $Request \le Available$, tentative state is SAFE.
-  - `WAITING`: $Request \le Need$, but $Request > Available$ (insufficient resources; no state change).
-  - `DENIED`: $Request \le Available$, but tentative state is UNSAFE (triggers complete structural rollback).
-  - `ERROR`: Claim exceeded ($Request > Need$) or invalid process/dimension.
-- **Deadlock Detection Engine**: Reactive Coffman/Silberschatz multi-instance row reduction using the actual $Request$ matrix (strictly distinct from $Need$).
-- **Graph Visualizations**:
-  - **Resource Allocation Graph (RAG)**: Bipartite directed graph showing processes, resource capacities, assignment edges ($R \to P$), and request edges ($P \to R$).
-  - **Wait-For Graph (WFG)**: Reduced directed graph for single-instance resource systems ($P_i \to P_k$).
-  - **Single vs Multi-Instance Cycle Semantics**: Communicates that single-instance cycle implies deadlock, whereas multi-instance cycle alone does not prove deadlock.
-- **Verified Educational Presets**:
-  1. *Classic Banker Safe State* (Silberschatz Ch. 7, safe sequence $\langle P_1, P_3, P_0, P_2, P_4 \rangle$).
-  2. *Granted Resource Request* ($P_1$ requests $[1, 0, 2] \implies$ GRANTED).
-  3. *Unsafe Request Denial* ($P_0$ requests $[0, 2, 0] \implies$ DENIED and rolled back).
-  4. *Single-Instance Circular Deadlock* (4-process ring $\implies$ DEADLOCKED).
-  5. *Multi-Instance Cycle with NO Deadlock* (Counterexample proving RAG cycle alone does not imply deadlock).
-  6. *Genuine Multi-Instance Deadlock* (Silberschatz 7.6.2 benchmark $\implies$ deadlocked set $\{P_1, P_2, P_3, P_4\}$).
-- **FastAPI Endpoints**:
-  - `POST /api/v1/deadlock/safety`: Banker's safety check and safe sequence generation.
-  - `POST /api/v1/deadlock/request`: Resource request evaluation with tentative allocation and rollback.
-  - `POST /api/v1/deadlock/detect`: Multi-instance matrix reduction detection.
-  - `GET /api/v1/deadlock/workloads`: Educational preset catalog.
-  - `GET /api/v1/deadlock/workloads/{preset_id}`: Preset scenario retrieval.
-- **Systems Console UI**:
-  - Matrix view ($Alloc$, $Max$, $Need$, $Request$, $Total$, $Available$).
-  - Work progression tracker, Finish array flags, and safe sequence badge.
-  - Interactive resource request form with instant outcome feedback.
-  - Interactive SVG RAG & WFG renderer with cycle highlighting.
-  - Reversible timeline playback and deterministic event log stream.
-  - Detailed technical report in [`docs/phase-5-report.md`](docs/phase-5-report.md).
+One CPU and one FIFO device can run in parallel. Explicit I/O and page transfers share the device. Each admitted process keeps its contiguous frame reservation while blocked and replaces pages only within that reservation.
 
----
+| Comparison dimension | Available policies |
+| --- | --- |
+| `scheduler` | FCFS, SJF, SRTF, Round Robin, non-preemptive Priority |
+| `allocator` | First fit, Best fit, Worst fit |
+| `pager` | FIFO, LRU, Clock |
 
-## Phase 6 · Integrated OS simulation
+The model uses zero dispatch overhead. It accepts 1–10 processes, up to 32 frames and a conservative limit of 1,000 ticks. CPU and I/O bursts alternate and end with CPU. For example, `[3, 4, 3]` means six CPU ticks and four I/O ticks. Supply six page references for that example or leave the page list empty to skip paging.
 
-Open [Integrated OS](http://localhost:5173/?tab=integrated) after starting both
-servers. Select **Shared device**, run the simulation, and step forward. At tick
-0, P1 faults on page 0 while P2 uses the CPU. Watch the device lane, reserved
-frames and ready queue advance together. Select any event to revisit its tick.
-
-## Phase 7 · Compare and learn
-
-Open [Compare & Learn](http://localhost:5173/?tab=compare). Select **Page reuse**
-and **Compare policies**. The same six references produce four page faults with
-FIFO, three with LRU and four with Clock. Select a row to replay the result.
-The four-question quiz uses the current results and explains each answer.
-
-[Simulation rules, examples and API](docs/integrated-lab.md) ·
-[Integrated console](docs/screenshots/integrated.png) ·
-[Benchmark and quiz](docs/screenshots/compare.png)
-
----
-
-## Architecture
-
-OSim enforces a decoupled architecture with strict separation of concerns between theoretical simulation and real-world system observation:
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                             React Frontend                             │
-│       (Vite, TypeScript, Retro Systems Console Dashboard)              │
-│       • CPU Scheduling (Phase 1 & 2)                                   │
-│       • Contiguous Memory Allocation (Phase 3)                         │
-│       • Virtual Memory / Paging (Phase 4)                              │
-│       • Deadlock Detection & Banker's Algorithm (Phase 5)              │
-│       • Live System Observation (LIVE-1 Foundation & LIVE-2 Monitor)   │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ HTTP / JSON
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                            FastAPI REST API                            │
-│                 (Pydantic Schemas, Endpoints, Validation)              │
-└──────────────────┬─────────────────────────────────┬───────────────────┘
-                   │ Direct Python Invocation        │ Direct Python Invocation
-                   ▼                                 ▼
-┌─────────────────────────────────────┐ ┌────────────────────────────────┐
-│    Pure Python Simulation Engine    │ │     Live System Observation    │
-│       (backend/sim_engine/)         │ │      (backend/live_agent/)     │
-│                                     │ │                                │
-│ • Standard library only             │ │ • Non-invasive read-only       │
-│ • Deterministic discrete ticks      │ │ • psutil host inspection       │
-│ • CPU schedulers & memory models    │ │ • Real CPU, RAM, & processes   │
-│ • Virtual memory / page replacement │ │ • Zero command/kill privileges │
-│ • Deadlock detection & Banker's     │ │                                │
-│ • ZERO OS/live/network dependencies │ │                                │
-└─────────────────────────────────────┘ └────────────────────────────────┘
-```
-
-> **Architectural Boundary Principle**: The core simulation engine (`backend/sim_engine/`) is implemented in pure Python (standard library only) and remains completely decoupled and independent from FastAPI, HTTP protocols, `psutil`, and any UI/web framework. An automated AST test (`backend/tests/test_architecture_boundaries.py`) enforces that `sim_engine` contains **zero imports** of `live_agent`, `psutil`, `fastapi`, `starlette`, or OS observation APIs.
-
----
-
-## Implemented Algorithms
-
-### CPU Scheduling
-| Algorithm | Type | Preemptive | Key Parameters |
-| :--- | :--- | :--- | :--- |
-| **FCFS** (First-Come, First-Served) | Non-Preemptive | No | Arrival Time, Burst Time |
-| **SJF** (Shortest Job First) | Non-Preemptive | No | CPU Burst Time |
-| **SRTF** (Shortest Remaining Time First) | Preemptive | Yes | Remaining Burst Time |
-| **Round Robin** | Preemptive | Yes | Time Quantum ($q$) |
-| **Priority Scheduling** | Preemptive / Non-Preemptive | Configurable | Priority Level, Polarity |
-
-### Contiguous Memory Allocation
-| Strategy | Search Starting Point | Block Selection Criteria | Tie-Breaking Rule |
-| :--- | :--- | :--- | :--- |
-| **First Fit** | Address 0 | First block where $\text{size} \ge \text{requested}$ | Lowest address (scan order) |
-| **Best Fit** | Address 0 (exhaustive) | Smallest block where $\text{size} \ge \text{requested}$ | Lowest start address |
-| **Worst Fit** | Address 0 (exhaustive) | Largest block where $\text{size} \ge \text{requested}$ | Lowest start address |
-| **Next Fit** | Current Address Cursor | First block from cursor with wrap-around | Scan order from cursor |
-
-### Virtual Memory & Page Replacement
-| Policy | Type | Eviction Criteria | Tie-Breaking / State |
-| :--- | :--- | :--- | :--- |
-| **FIFO** (First-In, First-Out) | Online | Longest resident page (`loaded_at_tick`) | Deterministic insertion order |
-| **LRU** (Least Recently Used) | Online | Least recently accessed page (`last_accessed_tick`) | Lowest frame index |
-| **Optimal** (Belady's MIN) | Offline Benchmark | Page never used again, or farthest next future reference | Lowest frame index |
-| **Clock** (Second-Chance) | Online | First page with `reference_bit == 0` along circular scan | Persistent `clock_hand` pointer |
-
-### Deadlock Avoidance & Detection
-| Algorithm | Classification | Demand Input | Output / Guarantees |
-| :--- | :--- | :--- | :--- |
-| **Banker's Safety Algorithm** | Avoidance | $Need = Max - Alloc$ | Safe sequence $\langle P_i, \dots \rangle$ or UNSAFE |
-| **Resource Request Evaluator** | Avoidance | Process $Request$ Vector | Tentative safety test $\implies$ GRANTED, WAITING, or DENIED (rollback) |
-| **Multi-Instance Matrix Reduction** | Detection | $Request$ Matrix | Reduced set or DEADLOCK DETECTED with deadlocked processes |
-| **WFG Cycle Detection** | Detection | Single-Instance Wait-For Graph | 3-Color DFS cycle detection ($\text{Cycle} \iff \text{Deadlock}$) |
-
----
+See the [timing rules and JSON workload](docs/integrated-lab.md) for event ordering, tie-breaking and input validation.
 
 ## Running the Project
 
-### Prerequisites
-- Python 3.10+
-- Node.js 24 LTS and npm for the web console
+Use **Python 3.12** and **Node.js 24** to match CI. Clone the repository and open the project directory.
 
-### 1. Install Backend Dependencies
-From the repository root:
-```bash
-pip install -r requirements.txt
+```sh
+git clone https://github.com/n-a-n-d-a-n/oSim-simulator.git
+cd oSim-simulator
 ```
 
-For the tested Linux / Python 3.12 environment, install with
-`python -m pip install -r requirements.txt -c constraints-linux-py312.txt`.
+### CPU demo with Python only
 
-### 2. Run the Backend API
-Start the FastAPI application with Uvicorn:
-```bash
-uvicorn backend.app.main:app --reload --port 8000
+```sh
+python run_demo.py
 ```
-- API Base URL: `http://localhost:8000`
-- Interactive OpenAPI Docs: `http://localhost:8000/docs`
-- Health Check: `http://localhost:8000/api/health`
 
-Host observation is disabled by default. For a trusted local session, set
-`$env:OSIM_ENABLE_LIVE="1"` in PowerShell or `export OSIM_ENABLE_LIVE=1`
-in a POSIX shell before starting Uvicorn. Leave it unset for a public simulator.
-The web console uses the same-origin Vite proxy during development.
+The demo uses the Python standard library. It runs the scheduling benchmarks, shows context-switch overhead and repeats SRTF ten times to check determinism. Use `python3` if your system uses that command.
 
-#### REST API Reference
-| Endpoint | Method | Subsystem | Description |
-| :--- | :--- | :--- | :--- |
-| `/api/health` | `GET` | Core | Backend health status |
-| `/api/v1/cpu/simulate` | `POST` | CPU Simulation | Run deterministic CPU scheduling simulation |
-| `/api/v1/cpu/presets` | `GET` | CPU Simulation | Retrieve canonical Silberschatz Chapter 5 benchmark workloads |
-| `/api/v1/memory/simulate` | `POST` | Memory Simulation | Run discrete-time contiguous memory allocation simulation |
-| `/api/v1/memory/workloads` | `GET` | Memory Simulation | Retrieve catalog of educational contiguous memory presets |
-| `/api/v1/memory/workloads/{preset_id}` | `GET` | Memory Simulation | Retrieve a specific memory workload preset |
-| `/api/v1/virtual-memory/simulate` | `POST` | Virtual Memory | Run deterministic virtual-memory paging/page-replacement simulation |
-| `/api/v1/virtual-memory/workloads` | `GET` | Virtual Memory | Retrieve educational virtual-memory workload presets |
-| `/api/v1/virtual-memory/workloads/{preset_id}` | `GET` | Virtual Memory | Retrieve one virtual-memory preset |
-| `/api/v1/deadlock/safety` | `POST` | Deadlock / Banker | Evaluate Banker's safety algorithm and find safe sequence |
-| `/api/v1/deadlock/request` | `POST` | Deadlock / Banker | Evaluate specific process resource request under avoidance |
-| `/api/v1/deadlock/detect` | `POST` | Deadlock / Banker | Run Coffman multi-instance matrix reduction detection |
-| `/api/v1/deadlock/workloads` | `GET` | Deadlock / Banker | Retrieve educational deadlock & Banker presets catalog |
-| `/api/v1/deadlock/workloads/{preset_id}` | `GET` | Deadlock / Banker | Retrieve a specific deadlock preset |
-| `/api/v1/integrated/simulate` | `POST` | Integrated OS | Replay a workload with CPU, memory, paging and device I/O |
-| `/api/v1/integrated/compare` | `POST` | Benchmark | Compare schedulers, placement or page replacement |
-| `/api/v1/live/status` | `GET` | Live Observation | Check host observation collector availability and platform |
-| `/api/v1/live/snapshot` | `GET` | Live Observation | Capture point-in-time real host CPU, memory, and process telemetry |
+### Terminal 1 · Start the API
 
-### 3. Run the Frontend Application
-In a separate terminal, navigate to the `frontend` directory:
-```bash
+Choose the commands for your platform. Run them from the repository root.
+
+**Windows PowerShell**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --port 8000
+```
+
+**Linux or macOS**
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+if [ "$(uname -s)" = "Linux" ]; then
+  python -m pip install -r requirements.txt -c constraints-linux-py312.txt
+else
+  python -m pip install -r requirements.txt
+fi
+python -m uvicorn backend.app.main:app --reload --port 8000
+```
+
+Check the [health endpoint](http://127.0.0.1:8000/api/health) for `"status": "ok"`. Leave the server running.
+
+### Terminal 2 · Start the web console
+
+From the repository root, run the following commands.
+
+```sh
 cd frontend
 npm ci
 npm run dev
 ```
-Open your browser at the displayed local URL (typically `http://localhost:5173`). Switch seamlessly between:
-- **CPU SCHEDULING (PHASE 1 & 2)**: Oscilloscope Gantt trace, state cards, ready queue, Silberschatz presets, timeline scrubber.
-- **CONTIGUOUS MEMORY ALLOCATION (PHASE 3)**: Address-accurate proportional memory map, dynamic free/allocated holes, Next Fit cursor, external fragmentation diagnostics.
-- **VIRTUAL MEMORY (PHASE 4)**: MMU/address translation visualization, single-level page table (`is_present` residency), physical frame pool with Clock hand indicator, page faults/hits, FIFO/LRU/Optimal/Clock policies, and reversible timeline playback.
-- **DEADLOCK / BANKER'S (PHASE 5)**: Matrix view ($Alloc, Max, Need, Request$), Banker's safe sequence visualizer, interactive resource request evaluator (Granted / Waiting / Denied / Rollback), bipartite RAG & single-instance WFG visualizer with cycle highlights.
-- **LIVE SYSTEM (FOUNDATION & REAL-TIME)**: Non-invasive host observation, real-time auto-refresh polling (1s / 2s / 5s / Paused), 60s discrete telemetry sparklines, per-core matrix, and sortable/searchable process table.
 
-### 4. Run Automated Tests & Validation
-Execute the full test suite from the repository root (current verified baseline: **160 passed**):
-```bash
-pytest
-```
-To run tests with concise or verbose output:
-```bash
+Open the address printed by Vite, normally [localhost:5173](http://localhost:5173/). The [Integrated OS](http://localhost:5173/?tab=integrated) and [Compare & Learn](http://localhost:5173/?tab=compare) links use this default port. If Vite selects another port, use the tabs in the console instead.
+
+Vite forwards `/api` requests to `127.0.0.1:8000`. When serving a [production build](frontend/README.md#build-and-serve), route `/api` on the same origin to FastAPI.
+
+### Optional Live System monitor
+
+Host observation is **disabled by default**. All simulations work with it off. To inspect CPU, RAM and process data on a trusted local machine, stop the backend, set the variable in its terminal and restart the Uvicorn command above.
+
+| Shell | Enable for this session | Disable again |
+| --- | --- | --- |
+| PowerShell | `$env:OSIM_ENABLE_LIVE = "1"` | `Remove-Item Env:OSIM_ENABLE_LIVE` |
+| Bash or Zsh | `export OSIM_ENABLE_LIVE=1` | `unset OSIM_ENABLE_LIVE` |
+
+Restart the backend after each change. The [Live System tab](http://localhost:5173/?tab=live) reads the **API host's** processes. Keep this feature off on publicly accessible servers. See the [monitor architecture](docs/live-system-architecture.md).
+
+## API reference
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) locally to inspect schemas and send requests. To reproduce the page experiment, paste the [example JSON](docs/integrated-lab.md#api-example) into the comparison endpoint and set `dimension` to `pager`.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | `/api/health` | Service health and version |
+| POST | `/api/v1/cpu/simulate` | CPU schedule, timeline and process metrics |
+| POST | `/api/v1/memory/simulate` | Allocation history and fragmentation metrics |
+| POST | `/api/v1/virtual-memory/simulate` | Address translations and replacement history |
+| POST | `/api/v1/deadlock/safety` | Banker's safety check and safe sequence |
+| POST | `/api/v1/deadlock/request` | Resource request decision and resulting state |
+| POST | `/api/v1/deadlock/detect` | Deadlock detection using outstanding requests |
+| POST | `/api/v1/integrated/simulate` | Combined timeline and per-process totals |
+| POST | `/api/v1/integrated/compare` | One run per policy. Set `dimension` to `scheduler` (default), `allocator` or `pager`. |
+| GET | `/api/v1/live/status` | Monitor availability |
+| GET | `/api/v1/live/snapshot` | Read-only telemetry, or HTTP 403 when disabled |
+
+### Preset endpoints
+
+| Module | GET all presets | GET one preset |
+| --- | --- | --- |
+| CPU | `/api/v1/workloads` | `/api/v1/workloads/{preset_id}` |
+| Memory | `/api/v1/memory/workloads` | `/api/v1/memory/workloads/{preset_id}` |
+| Virtual memory | `/api/v1/virtual-memory/workloads` | `/api/v1/virtual-memory/workloads/{preset_id}` |
+| Deadlock | `/api/v1/deadlock/workloads` | `/api/v1/deadlock/workloads/{preset_id}` |
+
+## Architecture
+
+The [React and TypeScript console](frontend/src) sends workloads to [FastAPI](backend/app) for validation. The [Python simulation engine](backend/sim_engine) returns deterministic snapshots, events and metrics for playback. A separate [live agent](backend/live_agent) uses `psutil` for host observations. [Architecture tests](backend/tests/test_architecture_boundaries.py) check that the engine stays independent of web frameworks and host monitoring.
+
+## Verification
+
+The [Verify OSim workflow](.github/workflows/verify.yml) runs the Python tests and CLI demo in one job and checks the frontend in another. The Phase 7 baseline includes **174 passing Python tests**, including [integrated lab tests](backend/tests/test_integrated.py) for timing, page faults, validation and comparison consistency.
+
+Run the backend checks from the repository root with the virtual environment active. In PowerShell, use `.\.venv\Scripts\python.exe` in place of `python`.
+
+```sh
 python -m pytest -q
-pytest -v
-```
-To verify that the simulation engine remains strictly decoupled from host/OS/web libraries (AST boundary test):
-```bash
-pytest backend/tests/test_architecture_boundaries.py -v
-```
-To validate the frontend TypeScript build and linter (current verified baseline: **0 errors**):
-```bash
-cd frontend
-npm run build
-npm run lint
-```
-
-### 5. Run the CLI Demonstration
-To run the terminal-based Silberschatz benchmark suite directly through the core simulation engine:
-```bash
 python run_demo.py
 ```
-This runs FCFS, SJF, SRTF, Round Robin, Priority, and context-switch overhead demonstrations with deterministic verification.
 
+Run the frontend checks from the repository root after installing the frontend dependencies.
+
+```sh
+cd frontend
+npm run lint
+npm run build
+```
