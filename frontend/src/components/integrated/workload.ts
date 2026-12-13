@@ -1,3 +1,4 @@
+import { apiFetch } from '../../services/transport'
 export const policies = {
   scheduler: ['FCFS', 'SJF', 'SRTF', 'RR', 'Priority'],
   allocator: ['First fit', 'Best fit', 'Worst fit'],
@@ -91,7 +92,7 @@ export async function simulate(config: Config, dimension?: Dimension) {
     ...job, bursts: numbers(job.bursts), pages: numbers(job.pages),
   }))
   const action = dimension ? 'compare?dimension=' + dimension : 'simulate'
-  const response = await fetch('/api/v1/integrated/' + action, {
+  const response = await apiFetch('/api/v1/integrated/' + action, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...config, processes }),
   })

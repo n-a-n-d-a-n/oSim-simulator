@@ -1,3 +1,4 @@
+import { apiFetch } from './transport'
 /**
  * REST API client for Virtual Memory & Page Replacement simulation.
  */
@@ -22,7 +23,7 @@ export class VirtualMemoryApiError extends Error {
 export async function simulateVirtualMemory(
   request: VirtualMemorySimulateRequest
 ): Promise<VirtualMemorySimulateResponse> {
-  const response = await fetch(`${BASE_URL}/virtual-memory/simulate`, {
+  const response = await apiFetch(`${BASE_URL}/virtual-memory/simulate`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -51,7 +52,7 @@ export async function simulateVirtualMemory(
 }
 
 export async function fetchVirtualMemoryPresets(): Promise<VirtualMemoryPresetItem[]> {
-  const response = await fetch(`${BASE_URL}/virtual-memory/workloads`);
+  const response = await apiFetch(`${BASE_URL}/virtual-memory/workloads`);
   if (!response.ok) {
     throw new VirtualMemoryApiError(
       `Failed to fetch virtual memory presets (${response.status})`,
@@ -64,7 +65,7 @@ export async function fetchVirtualMemoryPresets(): Promise<VirtualMemoryPresetIt
 export async function fetchVirtualMemoryPresetById(
   presetId: string
 ): Promise<VirtualMemoryPresetItem> {
-  const response = await fetch(`${BASE_URL}/virtual-memory/workloads/${presetId}`);
+  const response = await apiFetch(`${BASE_URL}/virtual-memory/workloads/${presetId}`);
   if (!response.ok) {
     throw new VirtualMemoryApiError(
       `Virtual memory preset '${presetId}' not found`,

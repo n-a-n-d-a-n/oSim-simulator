@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:pages": "tsc -b && vite build --mode pages --base ./ && python pages/package.py",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -21,6 +22,7 @@
     "@vitejs/plugin-react": "^6.1.0",
     "lucide-react": "^1.41.0",
     "oxlint": "^1.79.0",
+    "pyodide": "314.0.8",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
     "vite": "^8.2.2"

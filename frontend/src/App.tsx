@@ -1,3 +1,4 @@
+import { inBrowser } from './services/transport'
 import React, { useState, useEffect } from 'react';
 import type {
   AlgorithmType,
@@ -35,7 +36,7 @@ export const App: React.FC = () => {
       if (params.get('tab') === 'deadlock' || params.get('tab') === 'banker') return 'deadlock';
       if (params.get('tab') === 'integrated') return 'integrated';
       if (params.get('tab') === 'compare') return 'compare';
-      if (params.get('tab') === 'live') return 'live';
+      if (!inBrowser && params.get('tab') === 'live') return 'live';
       if (params.get('tab') === 'virtual_memory' || params.get('tab') === 'vm') return 'virtual_memory';
       if (params.get('tab') === 'memory' || params.has('memory_tick')) return 'memory';
       if (window.location.hash.includes('deadlock') || window.location.hash.includes('banker')) return 'deadlock';
@@ -122,7 +123,7 @@ export const App: React.FC = () => {
                   OSIM // SYSTEMS CONSOLE
                 </h1>
                 <span className="text-[10px] uppercase px-1.5 py-0.5 rounded-[2px] bg-[#161912] border border-[#383D33] text-[#DCDCAA] font-bold">
-                  REV 3.2
+                  {inBrowser ? 'BROWSER EDITION' : 'REV 3.2'}
                 </span>
               </div>
               <p className="text-[11px] text-[#83887E] tracking-tight">
@@ -197,7 +198,7 @@ export const App: React.FC = () => {
             </button>
           ))}
 
-          <button
+          {!inBrowser && <button
             onClick={() => setActiveTab('live')}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-[3px] text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'live'
@@ -207,7 +208,7 @@ export const App: React.FC = () => {
           >
             <Activity className={`w-3.5 h-3.5 ${activeTab === 'live' ? 'text-[#4EC9B0]' : 'text-[#83887E]'}`} />
             <span>LIVE SYSTEM (FOUNDATION)</span>
-          </button>
+          </button>}
 
         </div>
 
@@ -353,7 +354,7 @@ export const App: React.FC = () => {
 
       {/* Footer */}
       <footer className="border-t border-[#262922] bg-[#0A0C08] py-3 text-center text-xs text-[#83887E]">
-        OSIM // EDUCATIONAL OPERATING SYSTEM RESOURCE SIMULATOR &bull; RETRO SYSTEMS CONSOLE REV 3.2
+        OSIM // EDUCATIONAL OPERATING SYSTEM RESOURCE SIMULATOR &bull; RETRO SYSTEMS CONSOLE {inBrowser ? 'BROWSER EDITION' : 'REV 3.2'}
       </footer>
     </div>
   );

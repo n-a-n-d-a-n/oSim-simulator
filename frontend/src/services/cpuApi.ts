@@ -1,3 +1,4 @@
+import { apiFetch } from './transport'
 /**
  * REST API client for CPU scheduling simulation and preset management.
  */
@@ -16,7 +17,7 @@ export class ApiError extends Error {
 }
 
 export async function simulateCpu(request: CPUSimulateRequest): Promise<CPUSimulateResponse> {
-  const response = await fetch(`${BASE_URL}/cpu/simulate`, {
+  const response = await apiFetch(`${BASE_URL}/cpu/simulate`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -45,7 +46,7 @@ export async function simulateCpu(request: CPUSimulateRequest): Promise<CPUSimul
 }
 
 export async function fetchWorkloadPresets(): Promise<PresetItem[]> {
-  const response = await fetch(`${BASE_URL}/workloads`);
+  const response = await apiFetch(`${BASE_URL}/workloads`);
   if (!response.ok) {
     throw new ApiError(`Failed to fetch presets (${response.status})`, response.status);
   }
@@ -53,7 +54,7 @@ export async function fetchWorkloadPresets(): Promise<PresetItem[]> {
 }
 
 export async function fetchWorkloadPresetById(presetId: string): Promise<PresetItem> {
-  const response = await fetch(`${BASE_URL}/workloads/${presetId}`);
+  const response = await apiFetch(`${BASE_URL}/workloads/${presetId}`);
   if (!response.ok) {
     throw new ApiError(`Preset '${presetId}' not found`, response.status);
   }

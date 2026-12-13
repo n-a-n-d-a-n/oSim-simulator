@@ -25,3 +25,25 @@ the static application to `dist/`. When hosting these files, route `/api`
 on the same origin to FastAPI. Live observation reads the backend host's
 process and hardware data. Restrict access to that API before sharing a
 hosted instance.
+
+## GitHub Pages build
+
+Run these commands from `frontend` with Node.js 24 and Python 3.12.
+
+```sh
+npm ci
+npm run build:pages
+node pages/check.mjs
+python -m http.server 4173 --directory dist
+```
+
+Open [the browser edition](http://localhost:4173/). A dedicated Web Worker
+runs the Python engine with Pyodide. The worker calls the same Pydantic
+models and simulation functions as the local API. It accepts custom inputs
+and keeps the workload in the tab. The host monitor and HTTP server are
+excluded from this build.
+
+The build downloads Python wheels from the Pyodide release, verifies them
+against the pinned runtime's SHA-256 hashes and serves them with the site.
+The [Pages workflow](../.github/workflows/pages.yml) checks the WebAssembly
+bundle on pull requests and publishes on changes to the app on `main`.
