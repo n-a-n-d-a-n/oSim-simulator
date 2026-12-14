@@ -1,4 +1,4 @@
-name: Publish OSim
+name: Check OSim browser build
 on:
   push:
     branches: [main]
@@ -36,26 +36,3 @@ jobs:
       - run: npm ci
       - run: npm run build:pages
       - run: node pages/check.mjs
-      - uses: actions/upload-pages-artifact@v4
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        with:
-          path: frontend/dist
-
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Publish the verified browser build
-        id: deployment
-        uses: actions/deploy-pages@v4

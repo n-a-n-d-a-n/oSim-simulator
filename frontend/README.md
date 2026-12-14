@@ -34,7 +34,7 @@ Run these commands from `frontend` with Node.js 24 and Python 3.12.
 npm ci
 npm run build:pages
 node pages/check.mjs
-python -m http.server 4173 --directory dist
+python -m http.server 4173 --bind 127.0.0.1 --directory dist
 ```
 
 Open [the browser edition](http://localhost:4173/). A dedicated Web Worker
@@ -45,5 +45,7 @@ excluded from this build.
 
 The build downloads Python wheels from the Pyodide release, verifies them
 against the pinned runtime's SHA-256 hashes and serves them with the site.
-The [Pages workflow](../.github/workflows/pages.yml) checks the WebAssembly
-bundle on pull requests and publishes on changes to the app on `main`.
+The [browser workflow](../.github/workflows/pages.yml) builds and checks the
+WebAssembly bundle with read-only permissions. It has no publishing step.
+GitHub's separate branch-based Pages publisher is controlled in repository
+settings. Disable it before merging if the repository should remain local-only.
