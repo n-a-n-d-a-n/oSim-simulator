@@ -4,7 +4,7 @@
 
 OSim lets you trace how a process moves between the CPU, memory and I/O. Edit a workload, step through it one tick at a time, then change one policy and compare the results. The same inputs always produce the same timeline.
 
-[Run locally](#running-the-project) · [Try an experiment](#try-an-experiment) · [Explore all seven phases](#project-guide) · [API reference](#api-reference) · [Tests](#verification)
+[Browser edition](#local-browser-edition) · [Run locally with FastAPI](#running-the-project) · [Try an experiment](#try-an-experiment) · [Explore all seven phases](#project-guide) · [API reference](#api-reference) · [Tests](#verification)
 
 ![Integrated OS console showing CPU execution, device activity, memory reservations and process states on one timeline](docs/screenshots/integrated.png)
 
@@ -12,7 +12,7 @@ OSim lets you trace how a process moves between the CPU, memory and I/O. Edit a 
 
 **Can a different page replacement policy make the same program finish sooner?**
 
-1. [Start both servers](#running-the-project) and open [Compare & Learn locally](http://localhost:5173/?tab=compare).
+1. Start the [local browser edition](#local-browser-edition) and open [Compare & Learn](http://127.0.0.1:4173/?tab=compare). If you already run [both development servers](#running-the-project), use [Compare & Learn on Vite](http://localhost:5173/?tab=compare).
 2. Select **Page reuse** and click **Compare policies**. The process has two frames and accesses pages `1, 2, 1, 3, 1, 3`. Each fault costs two ticks.
 3. Select the LRU row to replay it. At the first access to page 3, LRU evicts page 2. FIFO evicts page 1, which the process needs again immediately.
 
@@ -72,6 +72,24 @@ Use **Python 3.12** and **Node.js 24** to match CI. Clone the repository and ope
 git clone https://github.com/n-a-n-d-a-n/oSim-simulator.git
 cd oSim-simulator
 ```
+
+### Local browser edition
+
+Use this version to run simulations without starting FastAPI. From the repository root, build the console, check the engine and serve the files on your own computer.
+
+```sh
+cd frontend
+npm ci
+npm run build:pages
+node pages/check.mjs
+python -m http.server 4173 --bind 127.0.0.1 --directory dist
+```
+
+The build downloads the [Python runtime dependencies](frontend/README.md#github-pages-build). The check should print `Browser engine checks passed`. The `build:pages` command only creates local files.
+
+Open [OSim](http://127.0.0.1:4173/) and [try the page replacement experiment](#try-an-experiment). Keep the terminal open while using the console. Press Ctrl+C to stop the file server.
+
+A Web Worker runs the Python engine in your tab using Pyodide. For the HTTP API or the optional Live System monitor, use the two-terminal setup below.
 
 ### CPU demo with Python only
 
@@ -162,7 +180,7 @@ Open [Swagger UI](http://127.0.0.1:8000/docs) locally to inspect schemas and sen
 
 ## Architecture
 
-The [React and TypeScript console](frontend/src) sends workloads to [FastAPI](backend/app) for validation. The [Python simulation engine](backend/sim_engine) returns deterministic snapshots, events and metrics for playback. A separate [live agent](backend/live_agent) uses `psutil` for host observations. [Architecture tests](backend/tests/test_architecture_boundaries.py) check that the engine stays independent of web frameworks and host monitoring.
+In the two-server setup, the [React and TypeScript console](frontend/src) sends workloads to [FastAPI](backend/app) for validation. The [Python simulation engine](backend/sim_engine) returns deterministic snapshots, events and metrics for playback. A separate [live agent](backend/live_agent) uses `psutil` for host observations. [Architecture tests](backend/tests/test_architecture_boundaries.py) check that the engine stays independent of web frameworks and host monitoring.
 
 ## Verification
 
