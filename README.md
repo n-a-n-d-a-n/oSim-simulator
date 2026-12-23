@@ -99,6 +99,18 @@ python run_demo.py
 
 The demo uses the Python standard library. It runs the scheduling benchmarks, shows context-switch overhead and repeats SRTF ten times to check determinism. Use `python3` if your system uses that command.
 
+#### Read the scheduling trace
+
+The [first two benchmarks](run_demo.py) start the same three processes at tick 0. P1 needs 24 CPU ticks, while P2 and P3 need three each. Benchmark 6 repeats FCFS with a one-tick cost per switch.
+
+| Run | Start ticks in execution order | Mean wait | Finish |
+| --- | --- | ---: | ---: |
+| 1 · FCFS | P1 at 0 → P2 at 24 → P3 at 27 | 17 ticks | 30 |
+| 2 · SJF | P2 at 0 → P3 at 3 → P1 at 6 | 3 ticks | 30 |
+| 6 · FCFS with switching | P1 at 0 → P2 at 25 → P3 at 29 | 18 ticks | 32 |
+
+Because all three arrive together and run without preemption, each start tick equals that process's wait. SJF cuts the mean wait by 14 ticks while P1 waits six ticks longer. The final check repeats SRTF ten times and prints `All 10 runs produced identical output: True` when every trace matches.
+
 ### Terminal 1 · Start the API
 
 Choose the commands for your platform. Run them from the repository root.
