@@ -1,5 +1,13 @@
 # OSim · Interactive Operating System Simulator
 
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" />
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-007E72?style=for-the-badge&amp;logo=fastapi&amp;logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-166689?style=for-the-badge&amp;logo=react&amp;logoColor=white" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&amp;logo=typescript&amp;logoColor=white" />
+  <img alt="Pyodide" src="https://img.shields.io/badge/Pyodide-6646AA?style=for-the-badge" />
+</p>
+
 [![Verify OSim](https://github.com/n-a-n-d-a-n/oSim-simulator/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/n-a-n-d-a-n/oSim-simulator/actions/workflows/verify.yml)
 
 OSim lets you trace how a process moves between the CPU, memory and I/O. Edit a workload, step through it one tick at a time, then change one policy and compare the results. The same inputs always produce the same timeline.
@@ -109,6 +117,14 @@ The [first two benchmarks](run_demo.py) start the same three processes at tick 0
 | 2 · SJF | P2 at 0 → P3 at 3 → P1 at 6 | 3 ticks | 30 |
 | 6 · FCFS with switching | P1 at 0 → P2 at 25 → P3 at 29 | 18 ticks | 32 |
 
+```mermaid
+xychart-beta
+    title "Mean waiting time for the same three processes"
+    x-axis ["FCFS", "SJF", "FCFS with switches"]
+    y-axis "Ticks" 0 --> 20
+    bar [17, 3, 18]
+```
+
 Because all three arrive together and run without preemption, each start tick equals that process's wait. SJF cuts the mean wait by 14 ticks while P1 waits six ticks longer. The final check repeats SRTF ten times and prints `All 10 runs produced identical output: True` when every trace matches.
 
 ### Terminal 1 · Start the API
@@ -191,6 +207,17 @@ Open [Swagger UI](http://127.0.0.1:8000/docs) locally to inspect schemas and sen
 | Deadlock | `/api/v1/deadlock/workloads` | `/api/v1/deadlock/workloads/{preset_id}` |
 
 ## Architecture
+
+```mermaid
+flowchart TD
+    UI["React console"] --> Mode{"Execution mode"}
+    Mode -->|Browser edition| Worker["Web Worker with Pyodide"]
+    Mode -->|Local API| API["FastAPI"]
+    Worker --> Engine["Python simulation engine"]
+    API --> Engine
+    Engine --> Results["Events, timelines and metrics"]
+    API -->|Optional host observation| Live["Read-only psutil monitor"]
+```
 
 In the two-server setup, the [React and TypeScript console](frontend/src) sends workloads to [FastAPI](backend/app) for validation. The [Python simulation engine](backend/sim_engine) returns deterministic snapshots, events and metrics for playback. A separate [live agent](backend/live_agent) uses `psutil` for host observations. [Architecture tests](backend/tests/test_architecture_boundaries.py) check that the engine stays independent of web frameworks and host monitoring.
 
